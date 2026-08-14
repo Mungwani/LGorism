@@ -1,8 +1,8 @@
 import "./DangwanDateList.css";
 
 export default function DangwanDateList({ dangwanSummary, dangwanOpenDates, onSelectDate, loading }) {
-  const dates = Object.entries(dangwanSummary)
-    .filter(([date, info]) => info.totalPeople > 0 && dangwanOpenDates.has(date))
+  const dates = [...dangwanOpenDates]
+    .map((date) => [date, dangwanSummary[date] || { totalPeople: 0 }])
     .sort(([a], [b]) => a.localeCompare(b));
 
   if (loading) {

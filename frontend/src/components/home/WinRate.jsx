@@ -9,7 +9,8 @@ export default function WinRate({ dangwanDates, loading }) {
     getGameResults().then(setResults).catch(() => {})
   }, [])
 
-  const openDates = [...dangwanDates]
+  const today = new Date().toISOString().slice(0, 10)
+  const openDates = [...dangwanDates].filter(d => d < today)
   const resultMap = Object.fromEntries(results.map(r => [r.game_date, r.result]))
 
   const datesWithResult = openDates.filter(d => resultMap[d])
@@ -20,7 +21,7 @@ export default function WinRate({ dangwanDates, loading }) {
   const rate   = total > 0 ? Math.round((wins / total) * 100) : null
 
   if (loading) return <div className="winrate-skeleton" />
-  if (openDates.length === 0) return null
+  if (total === 0) return null
 
   return (
     <div className="winrate-card">
@@ -35,7 +36,7 @@ export default function WinRate({ dangwanDates, loading }) {
         <div className="winrate-divider" />
         <div className="winrate-stat draw"><span className="stat-num">{draws}</span><span className="stat-label">무</span></div>
         <div className="winrate-divider" />
-        <div className="winrate-stat total"><span className="stat-num">{openDates.length}</span><span className="stat-label">전체</span></div>
+        <div className="winrate-stat total"><span className="stat-num">{total}</span><span className="stat-label">전체</span></div>
       </div>
 
       {rate !== null && (
