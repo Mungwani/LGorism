@@ -297,7 +297,7 @@ export default function AdminPage({ onClose, onDangwanChange }) {
   useEffect(() => {
     if (!authed) return
     if (tab === 'log') loadLogs()
-    if (tab === 'pay') { loadApps(); loadJungmoApps() }
+    if (tab === 'pay') { loadApps(); loadJungmoApps(); loadDangwan() }
     if (tab === 'dangwan') loadDangwan()
     if (tab === 'notice') loadNotices()
     if (tab === 'result') { loadResults(); loadDangwan() }
@@ -411,7 +411,10 @@ export default function AdminPage({ onClose, onDangwanChange }) {
     return acc
   }, {})
 
-  const dangwanDateEntries = Object.entries(appsByDate).sort(([a], [b]) => b.localeCompare(a))
+  const canceledDangwanDates = new Set(allDangwanArr.filter(d => d.is_canceled).map(d => d.game_date))
+  const dangwanDateEntries = Object.entries(appsByDate)
+    .filter(([date]) => !canceledDangwanDates.has(date))
+    .sort(([a], [b]) => b.localeCompare(a))
   const dangwanUpcoming = dangwanDateEntries.filter(([date]) => date >= today)
   const dangwanPast = dangwanDateEntries.filter(([date]) => date < today)
 
