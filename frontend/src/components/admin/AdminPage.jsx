@@ -816,11 +816,11 @@ export default function AdminPage({ onClose, onDangwanChange }) {
             <p className="pay-header-hint" style={{ marginBottom: 8 }}>단관 오픈된 경기 결과를 입력해요 (승률에 반영돼요)</p>
             {resultsLoading || dangwanLoading ? (
               <div className="admin-state">불러오는 중...</div>
-            ) : allDangwanArr.length === 0 ? (
+            ) : allDangwanArr.filter(d => !d.is_canceled).length === 0 ? (
               <div className="admin-state">단관 날짜가 없어요</div>
             ) : (
               <div className="result-list">
-                {allDangwanArr.map(({ game_date }) => {
+                {allDangwanArr.filter(d => !d.is_canceled).map(({ game_date }) => {
                   const result = gameResults[game_date]
                   return (
                     <div key={game_date} className="result-item">
