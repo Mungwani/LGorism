@@ -852,6 +852,61 @@
   color: var(--gray-400);
 }
 
+/* ── 취소된 단관 신청 목록 토글 ─────────────────────────────── */
+.dangwan-canceled-list-section {
+  margin-top: 12px;
+}
+
+.dangwan-canceled-list-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px;
+  background: var(--white);
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.dangwan-canceled-list-toggle:hover {
+  background: var(--gray-50);
+  border-color: var(--gray-300);
+}
+
+.dangwan-canceled-list-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.dangwan-canceled-list-count {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--gray-500);
+  background: var(--gray-100);
+  border-radius: 20px;
+  padding: 2px 9px;
+}
+
+.dangwan-canceled-list-chevron {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  color: var(--gray-500);
+  transition: transform 0.2s;
+}
+
+.dangwan-canceled-list-chevron.open {
+  transform: rotate(180deg);
+}
+
+.dangwan-canceled-list-section .list-card {
+  margin-top: 12px;
+}
+
 /* ── 반응형: 태블릿/데스크탑 ───────────────────────────────── */
 @media (min-width: 480px) {
   .app {

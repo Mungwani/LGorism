@@ -111,9 +111,9 @@
   background: #dce8ff;
 }
 
-/* 오늘 */
+/* 오늘 — 그 날의 배경색을 더 진하게 채움 */
 .day-cell.today .day-number {
-  background: var(--black);
+  background: var(--gray-700);
   color: var(--white);
   border-radius: 50%;
   width: 26px;
@@ -121,6 +121,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  font-weight: 700;
+}
+
+.day-cell.has-home-game.today .day-number {
+  background: var(--red);
+}
+
+.day-cell.has-away-game.today .day-number {
+  background: #1565C0;
 }
 
 /* 선택된 날짜 */
@@ -148,6 +157,10 @@
 
 .day-cell.sunday .day-number { color: var(--red); }
 .day-cell.saturday .day-number { color: #1565C0; }
+.day-cell.today.sunday .day-number,
+.day-cell.today.saturday .day-number {
+  color: var(--white);
+}
 .day-cell.selected .day-number,
 .day-cell.selected.sunday .day-number,
 .day-cell.selected.saturday .day-number {
@@ -233,4 +246,4 @@
 .legend-dot.game       { background: var(--red); }
 .legend-dot.jikgwan    { background: #FF6B35; }
 .legend-dot.jungmo     { background: #1565C0; }
-.legend-dot.today-mark { background: var(--black); }
+.legend-dot.today-mark { background: var(--gray-700); }

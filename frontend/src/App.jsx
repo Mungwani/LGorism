@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { FaChevronDown } from "react-icons/fa";
 import Calendar from "./components/common/Calendar";
 import GameCard from "./components/common/GameCard";
 import ApplicationForm from "./components/dangwan/ApplicationForm";
@@ -71,6 +72,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [dangwanOpenDates, setDangwanOpenDates] = useState(new Set());
   const [allDangwanDates, setAllDangwanDates] = useState(new Set());
+  const [dangwanCanceledDates, setDangwanCanceledDates] = useState(new Set());
   const [dangwanDatesLoading, setDangwanDatesLoading] = useState(true);
 
   // 관리자 페이지
@@ -188,7 +190,10 @@ export default function App() {
   useEffect(() => {
     getDangwanOpenDates().then(setDangwanOpenDates).catch(() => {});
     getAllDangwanDates()
-      .then(rows => setAllDangwanDates(new Set(rows.map(r => r.game_date))))
+      .then(rows => {
+        setAllDangwanDates(new Set(rows.map(r => r.game_date)));
+        setDangwanCanceledDates(new Set(rows.filter(r => r.is_canceled).map(r => r.game_date)));
+      })
       .catch(() => {})
       .finally(() => setDangwanDatesLoading(false));
   }, []);
@@ -506,6 +511,7 @@ export default function App() {
                         <DangwanApplyBlock
                           selectedDate={selectedDate}
                           dangwanOpenDates={dangwanOpenDates}
+                          dangwanCanceledDates={dangwanCanceledDates}
                           applications={applications}
                           totalCount={totalCount}
                           dangwanSubTab={dangwanSubTab}
@@ -579,6 +585,7 @@ export default function App() {
                   <DangwanApplyBlock
                     selectedDate={selectedDate}
                     dangwanOpenDates={dangwanOpenDates}
+                    dangwanCanceledDates={dangwanCanceledDates}
                     applications={applications}
                     totalCount={totalCount}
                     dangwanSubTab={dangwanSubTab}
@@ -647,7 +654,10 @@ export default function App() {
           onDangwanChange={(openDates, allDates) => {
             setDangwanOpenDates(openDates)
             if (allDates) setAllDangwanDates(new Set([...allDates].map(r => typeof r === 'string' ? r : r.game_date)))
-            getAllDangwanDates().then(rows => setAllDangwanDates(new Set(rows.map(r => r.game_date)))).catch(() => {})
+            getAllDangwanDates().then(rows => {
+              setAllDangwanDates(new Set(rows.map(r => r.game_date)))
+              setDangwanCanceledDates(new Set(rows.filter(r => r.is_canceled).map(r => r.game_date)))
+            }).catch(() => {})
           }}
         />
       )}
@@ -661,6 +671,7 @@ export default function App() {
 function DangwanApplyBlock({
   selectedDate,
   dangwanOpenDates,
+  dangwanCanceledDates,
   applications,
   totalCount,
   dangwanSubTab,
@@ -672,9 +683,38 @@ function DangwanApplyBlock({
   onDelete,
 }) {
   const selectedGame = getGameByDate(selectedDate);
+  const [showCanceledList, setShowCanceledList] = useState(false);
   return (
     <div className="dangwan-section">
-      {!dangwanOpenDates.has(selectedDate) && applications.length > 0 ? (
+      {dangwanCanceledDates?.has(selectedDate) ? (
+        <>
+          <div className="dangwan-closed-card">
+            <span className="dangwan-closed-icon">😢</span>
+            <p className="dangwan-closed-text">단관이 취소되었습니다 ㅠ</p>
+            <p className="dangwan-closed-sub">다음 기회에 만나요</p>
+          </div>
+          {applications.length > 0 && (
+            <div className="dangwan-canceled-list-section">
+              <button
+                className="dangwan-canceled-list-toggle"
+                onClick={() => setShowCanceledList((v) => !v)}
+              >
+                <span className="dangwan-canceled-list-label">신청 목록 보기</span>
+                <span className="dangwan-canceled-list-count">{totalCount}명</span>
+                <FaChevronDown className={`dangwan-canceled-list-chevron ${showCanceledList ? "open" : ""}`} />
+              </button>
+              {showCanceledList && (
+                <ApplicationList
+                  applications={applications}
+                  totalCount={totalCount}
+                  selectedDate={selectedDate}
+                  readOnly
+                />
+              )}
+            </div>
+          )}
+        </>
+      ) : !dangwanOpenDates.has(selectedDate) && applications.length > 0 ? (
         <>
           <div className="dangwan-closed-banner">🔴 단관 마감</div>
           <ApplicationList

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { FaImage, FaTrash, FaShieldAlt, FaClipboardList, FaCreditCard, FaTicketAlt, FaBullhorn, FaTrophy, FaCircle, FaUndo, FaGripLines } from 'react-icons/fa'
-import { getAuditLogs, getAllApplications, updatePaymentStatus, logAudit, getDangwanOpenDates, getAllDangwanDates, openDangwanDate, closeDangwanDate, getAllNotices, createNotice, updateNotice, toggleNoticeActive, deleteNotice, getGameResults, setGameResult, deleteGameResult, getAllJungmoApplicationsWithInfo, updateJungmoPaymentStatus, getAllBanners, createBanner, updateBanner, toggleBannerActive, deleteBanner, updateBannerSortOrder, verifyAdminPassword } from '../../utils/storage'
+import { getAuditLogs, getAllApplications, updatePaymentStatus, logAudit, getDangwanOpenDates, getAllDangwanDates, setDangwanStatus, getAllNotices, createNotice, updateNotice, toggleNoticeActive, deleteNotice, getGameResults, setGameResult, deleteGameResult, getAllJungmoApplicationsWithInfo, updateJungmoPaymentStatus, getAllBanners, createBanner, updateBanner, toggleBannerActive, deleteBanner, updateBannerSortOrder, verifyAdminPassword } from '../../utils/storage'
 import { fileToWebpBase64 } from '../../utils/image'
 import { games } from '../../data/games'
 
@@ -78,7 +78,7 @@ export default function AdminPage({ onClose, onDangwanChange }) {
   const [dangwanOpen, setDangwanOpen] = useState(new Set())
   const [allDangwanArr, setAllDangwanArr] = useState([])
   const [dangwanLoading, setDangwanLoading] = useState(false)
-  const [dangwanConfirm, setDangwanConfirm] = useState(null) // { date, willOpen }
+  const [dangwanConfirm, setDangwanConfirm] = useState(null) // { date, action: 'open'|'close'|'cancel' }
   const [dangwanDateInput, setDangwanDateInput] = useState('')
   const [showDangwanInput, setShowDangwanInput] = useState(false)
 
@@ -344,15 +344,12 @@ export default function AdminPage({ onClose, onDangwanChange }) {
     }
   }
 
-  async function confirmDangwanToggle() {
-    const { date, willOpen } = dangwanConfirm
+  async function confirmDangwanAction() {
+    const { date, action } = dangwanConfirm
     setDangwanConfirm(null)
     try {
-      if (willOpen) {
-        await openDangwanDate(date, pw)
-      } else {
-        await closeDangwanDate(date, pw)
-      }
+      const status = action === 'open' ? 'open' : action === 'cancel' ? 'canceled' : 'closed'
+      await setDangwanStatus(date, status, pw)
       const [openDates, allDates] = await Promise.all([getDangwanOpenDates(), getAllDangwanDates()])
       setDangwanOpen(openDates)
       setAllDangwanArr(allDates)
@@ -681,7 +678,7 @@ export default function AdminPage({ onClose, onDangwanChange }) {
                     disabled={!dangwanDateInput}
                     onClick={() => {
                       setShowDangwanInput(false)
-                      setDangwanConfirm({ date: dangwanDateInput, willOpen: true })
+                      setDangwanConfirm({ date: dangwanDateInput, action: 'open' })
                       setDangwanDateInput('')
                     }}
                   >확인</button>
@@ -706,16 +703,34 @@ export default function AdminPage({ onClose, onDangwanChange }) {
               <>
                 <p className="pay-header-hint" style={{ margin: '14px 0 6px' }}>단관 날짜 목록</p>
                 <div className="dangwan-manage-list">
-                  {allDangwanArr.map(({ game_date, is_open }) => (
+                  {allDangwanArr.map(({ game_date, is_open, is_canceled }) => (
                     <div
                       key={game_date}
                       className={`dangwan-manage-item ${is_open ? 'open' : ''}`}
-                      onClick={() => setDangwanConfirm({ date: game_date, willOpen: !is_open })}
                     >
                       <span className="dangwan-manage-date">{game_date}</span>
-                      <span className={`dangwan-manage-badge ${is_open ? 'open' : 'closed'}`}>
-                        {is_open ? <><FaCircle /> 열림</> : <><FaCircle /> 마감</>}
-                      </span>
+                      {is_open ? (
+                        <div className="dangwan-manage-actions">
+                          <button
+                            type="button"
+                            className="dangwan-manage-action-btn close"
+                            onClick={() => setDangwanConfirm({ date: game_date, action: 'close' })}
+                          >마감</button>
+                          <button
+                            type="button"
+                            className="dangwan-manage-action-btn cancel"
+                            onClick={() => setDangwanConfirm({ date: game_date, action: 'cancel' })}
+                          >취소</button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className={`dangwan-manage-badge ${is_canceled ? 'canceled' : 'closed'}`}
+                          onClick={() => setDangwanConfirm({ date: game_date, action: 'open' })}
+                        >
+                          <FaCircle /> {is_canceled ? '취소됨' : '마감'}
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -970,25 +985,27 @@ export default function AdminPage({ onClose, onDangwanChange }) {
 
       </div>
 
-      {/* 단관 열기/닫기 확인 모달 */}
+      {/* 단관 열기/마감/취소 확인 모달 */}
       {dangwanConfirm && (
         <div className="admin-confirm-overlay" onClick={() => setDangwanConfirm(null)}>
           <div className="admin-confirm-modal" onClick={e => e.stopPropagation()}>
-            <div className={`confirm-icon ${dangwanConfirm.willOpen ? 'status-paid' : 'status-unpaid'}`}><FaCircle /></div>
-            <h4 className="confirm-title">단관 {dangwanConfirm.willOpen ? '열기' : '닫기'}</h4>
+            <div className={`confirm-icon ${dangwanConfirm.action === 'open' ? 'status-paid' : dangwanConfirm.action === 'cancel' ? 'status-unpaid' : ''}`}><FaCircle /></div>
+            <h4 className="confirm-title">
+              단관 {dangwanConfirm.action === 'open' ? '열기' : dangwanConfirm.action === 'cancel' ? '취소' : '마감'}
+            </h4>
             <p className="confirm-desc">
               <strong>{dangwanConfirm.date}</strong><br />
-              단관 신청을 <strong className={dangwanConfirm.willOpen ? 'status-paid' : 'status-unpaid'}>
-                {dangwanConfirm.willOpen ? '오픈' : '마감'}
+              단관 신청을 <strong className={dangwanConfirm.action === 'open' ? 'status-paid' : dangwanConfirm.action === 'cancel' ? 'status-unpaid' : ''}>
+                {dangwanConfirm.action === 'open' ? '오픈' : dangwanConfirm.action === 'cancel' ? '취소' : '마감'}
               </strong>하시겠어요?
             </p>
             <div className="confirm-actions">
-              <button className="confirm-btn cancel" onClick={() => setDangwanConfirm(null)}>취소</button>
+              <button className="confirm-btn cancel" onClick={() => setDangwanConfirm(null)}>닫기</button>
               <button
-                className={`confirm-btn ok ${dangwanConfirm.willOpen ? 'pay' : 'revert'}`}
-                onClick={confirmDangwanToggle}
+                className={`confirm-btn ok ${dangwanConfirm.action === 'open' ? 'pay' : dangwanConfirm.action === 'cancel' ? 'revert' : 'neutral'}`}
+                onClick={confirmDangwanAction}
               >
-                {dangwanConfirm.willOpen ? '열기' : '닫기'}
+                {dangwanConfirm.action === 'open' ? '열기' : dangwanConfirm.action === 'cancel' ? '취소하기' : '마감하기'}
               </button>
             </div>
           </div>

@@ -605,6 +605,14 @@
 
 .confirm-btn.ok.revert:hover { opacity: 0.85; }
 
+.confirm-btn.ok.neutral {
+  background: var(--gray-700);
+  color: var(--white);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.confirm-btn.ok.neutral:hover { opacity: 0.85; }
+
 /* ── 입금 카테고리 전환 ──────────────────────────────────────── */
 .pay-cat-switch {
   display: flex;
@@ -725,12 +733,39 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
   border: 2px solid var(--gray-200);
-  cursor: pointer;
   transition: all 0.15s;
 }
 
 .dangwan-manage-item:hover {
   border-color: var(--gray-400);
+}
+
+.dangwan-manage-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.dangwan-manage-action-btn {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: 1.5px solid transparent;
+  transition: opacity 0.15s;
+}
+
+.dangwan-manage-action-btn:hover { opacity: 0.8; }
+
+.dangwan-manage-action-btn.close {
+  background: var(--gray-100);
+  color: var(--gray-600);
+  border-color: var(--gray-300);
+}
+
+.dangwan-manage-action-btn.cancel {
+  background: #fff0f0;
+  color: #c62828;
+  border-color: #ef9a9a;
 }
 
 .dangwan-manage-item.open {
@@ -752,7 +787,12 @@
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 20px;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s;
 }
+
+.dangwan-manage-badge:hover { opacity: 0.8; }
 
 .dangwan-manage-badge svg {
   font-size: 0.6rem;
@@ -766,6 +806,11 @@
 .dangwan-manage-badge.closed {
   background: var(--gray-100);
   color: var(--gray-500);
+}
+
+.dangwan-manage-badge.canceled {
+  background: #fff0f0;
+  color: #c62828;
 }
 
 /* ── 공지 관리 ───────────────────────────────────────────────── */
