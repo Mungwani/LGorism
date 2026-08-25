@@ -79,6 +79,7 @@ export default function AdminPage({ onClose, onDangwanChange }) {
   const [allDangwanArr, setAllDangwanArr] = useState([])
   const [dangwanLoading, setDangwanLoading] = useState(false)
   const [dangwanConfirm, setDangwanConfirm] = useState(null) // { date, action: 'open'|'close'|'cancel' }
+  const [dangwanCancelReason, setDangwanCancelReason] = useState('')
   const [dangwanDateInput, setDangwanDateInput] = useState('')
   const [showDangwanInput, setShowDangwanInput] = useState(false)
 
@@ -346,10 +347,15 @@ export default function AdminPage({ onClose, onDangwanChange }) {
 
   async function confirmDangwanAction() {
     const { date, action } = dangwanConfirm
+    if (action === 'cancel' && !dangwanCancelReason.trim()) {
+      alert('취소 사유를 입력해주세요.')
+      return
+    }
     setDangwanConfirm(null)
     try {
       const status = action === 'open' ? 'open' : action === 'cancel' ? 'canceled' : 'closed'
-      await setDangwanStatus(date, status, pw)
+      await setDangwanStatus(date, status, pw, dangwanCancelReason.trim())
+      setDangwanCancelReason('')
       const [openDates, allDates] = await Promise.all([getDangwanOpenDates(), getAllDangwanDates()])
       setDangwanOpen(openDates)
       setAllDangwanArr(allDates)
@@ -706,12 +712,17 @@ export default function AdminPage({ onClose, onDangwanChange }) {
               <>
                 <p className="pay-header-hint" style={{ margin: '14px 0 6px' }}>단관 날짜 목록</p>
                 <div className="dangwan-manage-list">
-                  {allDangwanArr.map(({ game_date, is_open, is_canceled }) => (
+                  {allDangwanArr.map(({ game_date, is_open, is_canceled, cancel_reason }) => (
                     <div
                       key={game_date}
                       className={`dangwan-manage-item ${is_open ? 'open' : ''}`}
                     >
-                      <span className="dangwan-manage-date">{game_date}</span>
+                      <div>
+                        <span className="dangwan-manage-date">{game_date}</span>
+                        {is_canceled && cancel_reason && (
+                          <p className="dangwan-manage-reason">사유: {cancel_reason}</p>
+                        )}
+                      </div>
                       {is_open ? (
                         <div className="dangwan-manage-actions">
                           <button
@@ -722,7 +733,7 @@ export default function AdminPage({ onClose, onDangwanChange }) {
                           <button
                             type="button"
                             className="dangwan-manage-action-btn cancel"
-                            onClick={() => setDangwanConfirm({ date: game_date, action: 'cancel' })}
+                            onClick={() => { setDangwanCancelReason(''); setDangwanConfirm({ date: game_date, action: 'cancel' }) }}
                           >취소</button>
                         </div>
                       ) : (
@@ -990,7 +1001,7 @@ export default function AdminPage({ onClose, onDangwanChange }) {
 
       {/* 단관 열기/마감/취소 확인 모달 */}
       {dangwanConfirm && (
-        <div className="admin-confirm-overlay" onClick={() => setDangwanConfirm(null)}>
+        <div className="admin-confirm-overlay" onClick={() => { setDangwanConfirm(null); setDangwanCancelReason('') }}>
           <div className="admin-confirm-modal" onClick={e => e.stopPropagation()}>
             <div className={`confirm-icon ${dangwanConfirm.action === 'open' ? 'status-paid' : dangwanConfirm.action === 'cancel' ? 'status-unpaid' : ''}`}><FaCircle /></div>
             <h4 className="confirm-title">
@@ -1002,8 +1013,30 @@ export default function AdminPage({ onClose, onDangwanChange }) {
                 {dangwanConfirm.action === 'open' ? '오픈' : dangwanConfirm.action === 'cancel' ? '취소' : '마감'}
               </strong>하시겠어요?
             </p>
+            {dangwanConfirm.action === 'cancel' && (
+              <div className="dangwan-cancel-reason-field">
+                <div className="dangwan-cancel-reason-presets">
+                  {['우천취소', '인원 미달', '신청 실패'].map(preset => (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={`dangwan-cancel-reason-chip ${dangwanCancelReason === preset ? 'active' : ''}`}
+                      onClick={() => setDangwanCancelReason(preset)}
+                    >{preset}</button>
+                  ))}
+                </div>
+                <input
+                  type="text"
+                  className="dangwan-cancel-reason-input"
+                  placeholder="취소 사유를 입력해주세요"
+                  value={dangwanCancelReason}
+                  onChange={e => setDangwanCancelReason(e.target.value)}
+                  autoFocus
+                />
+              </div>
+            )}
             <div className="confirm-actions">
-              <button className="confirm-btn cancel" onClick={() => setDangwanConfirm(null)}>닫기</button>
+              <button className="confirm-btn cancel" onClick={() => { setDangwanConfirm(null); setDangwanCancelReason('') }}>닫기</button>
               <button
                 className={`confirm-btn ok ${dangwanConfirm.action === 'open' ? 'pay' : dangwanConfirm.action === 'cancel' ? 'revert' : 'neutral'}`}
                 onClick={confirmDangwanAction}

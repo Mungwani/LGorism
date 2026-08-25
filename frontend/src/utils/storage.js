@@ -395,16 +395,17 @@ export async function getDangwanOpenDates() {
 export async function getAllDangwanDates() {
   const { data, error } = await supabase
     .from('dangwan_open_dates')
-    .select('game_date, is_open, is_canceled')
+    .select('game_date, is_open, is_canceled, cancel_reason')
     .order('game_date', { ascending: true })
   if (error) throw error
   return data || []
 }
 
-/** status: 'open' | 'closed' | 'canceled' */
-export async function setDangwanStatus(date, status, adminPassword) {
+/** status: 'open' | 'closed' | 'canceled' — cancelReason은 status가 'canceled'일 때만 사용 */
+export async function setDangwanStatus(date, status, adminPassword, cancelReason) {
   const { data, error } = await supabase.rpc('rpc_admin_set_dangwan_status', {
     p_game_date: date, p_admin_password: adminPassword, p_status: status,
+    p_cancel_reason: status === 'canceled' ? (cancelReason || null) : null,
   })
   if (error) throw error
   return data === true

@@ -72,7 +72,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [dangwanOpenDates, setDangwanOpenDates] = useState(new Set());
   const [allDangwanDates, setAllDangwanDates] = useState(new Set());
-  const [dangwanCanceledDates, setDangwanCanceledDates] = useState(new Set());
+  const [dangwanCanceledDates, setDangwanCanceledDates] = useState(new Map()); // date -> cancel_reason
   const [dangwanDatesLoading, setDangwanDatesLoading] = useState(true);
 
   // 관리자 페이지
@@ -192,7 +192,7 @@ export default function App() {
     getAllDangwanDates()
       .then(rows => {
         setAllDangwanDates(new Set(rows.map(r => r.game_date)));
-        setDangwanCanceledDates(new Set(rows.filter(r => r.is_canceled).map(r => r.game_date)));
+        setDangwanCanceledDates(new Map(rows.filter(r => r.is_canceled).map(r => [r.game_date, r.cancel_reason])));
       })
       .catch(() => {})
       .finally(() => setDangwanDatesLoading(false));
@@ -656,7 +656,7 @@ export default function App() {
             if (allDates) setAllDangwanDates(new Set([...allDates].map(r => typeof r === 'string' ? r : r.game_date)))
             getAllDangwanDates().then(rows => {
               setAllDangwanDates(new Set(rows.map(r => r.game_date)))
-              setDangwanCanceledDates(new Set(rows.filter(r => r.is_canceled).map(r => r.game_date)))
+              setDangwanCanceledDates(new Map(rows.filter(r => r.is_canceled).map(r => [r.game_date, r.cancel_reason])))
             }).catch(() => {})
           }}
         />
@@ -691,7 +691,9 @@ function DangwanApplyBlock({
           <div className="dangwan-closed-card">
             <span className="dangwan-closed-icon">😢</span>
             <p className="dangwan-closed-text">단관이 취소되었습니다 ㅠ</p>
-            <p className="dangwan-closed-sub">다음 기회에 만나요</p>
+            <p className="dangwan-closed-sub">
+              {dangwanCanceledDates.get(selectedDate) || '다음 기회에 만나요'}
+            </p>
           </div>
           {applications.length > 0 && (
             <div className="dangwan-canceled-list-section">
