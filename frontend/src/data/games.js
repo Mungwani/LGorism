@@ -156,6 +156,28 @@ export const games = [
   { id: 104, date: "2026-09-04", opponent: "삼성", time: "18:30", stadium: "잠실",                  isHome: true,  isClosed: false },
   { id: 105, date: "2026-09-05", opponent: "삼성", time: "17:00", stadium: "잠실",                  isHome: true,  isClosed: false },
   { id: 106, date: "2026-09-06", opponent: "삼성", time: "14:00", stadium: "잠실",                  isHome: true,  isClosed: false },
+  { id: 107, date: "2026-09-08", opponent: "키움", time: "18:30", stadium: "잠실",                  isHome: true,  isClosed: false },
+  { id: 108, date: "2026-09-09", opponent: "한화", time: "18:30", stadium: "한화생명이글스파크",       isHome: false, isClosed: false },
+  { id: 109, date: "2026-09-12", opponent: "삼성", time: "17:00", stadium: "대구삼성라이온즈파크",    isHome: false, isClosed: false },
+  { id: 110, date: "2026-09-13", opponent: "삼성", time: "17:00", stadium: "대구삼성라이온즈파크",    isHome: false, isClosed: false },
+  { id: 111, date: "2026-09-15", opponent: "NC",   time: "18:30", stadium: "창원NC파크",             isHome: false, isClosed: false },
+  { id: 112, date: "2026-09-16", opponent: "NC",   time: "18:30", stadium: "창원NC파크",             isHome: false, isClosed: false },
+  { id: 113, date: "2026-09-18", opponent: "KT",   time: "18:30", stadium: "수원KT위즈파크",          isHome: false, isClosed: false },
+  { id: 114, date: "2026-09-19", opponent: "한화", time: "17:00", stadium: "잠실",                  isHome: true,  isClosed: false },
+  { id: 115, date: "2026-09-20", opponent: "한화", time: "14:00", stadium: "잠실",                  isHome: true,  isClosed: false },
+  { id: 116, date: "2026-09-24", opponent: "롯데", time: "17:00", stadium: "잠실",                  isHome: true,  isClosed: false },
+  { id: 117, date: "2026-09-26", opponent: "KIA",  time: "17:00", stadium: "광주-기아 챔피언스필드",   isHome: false, isClosed: false },
+  { id: 118, date: "2026-09-27", opponent: "KIA",  time: "17:00", stadium: "광주-기아 챔피언스필드",   isHome: false, isClosed: false },
+  { id: 119, date: "2026-09-29", opponent: "SSG",  time: "18:30", stadium: "인천SSG랜더스필드",       isHome: false, isClosed: false },
+  { id: 120, date: "2026-09-30", opponent: "SSG",  time: "18:30", stadium: "인천SSG랜더스필드",       isHome: false, isClosed: false },
+
+  // ── 10월 ───────────────────────────────────────────────────
+  { id: 121, date: "2026-10-01", opponent: "SSG",  time: "18:30", stadium: "인천SSG랜더스필드",       isHome: false, isClosed: false },
+  { id: 122, date: "2026-10-03", opponent: "KIA",  time: "17:00", stadium: "잠실",                  isHome: true,  isClosed: false },
+  { id: 123, date: "2026-10-04", opponent: "KIA",  time: "14:00", stadium: "잠실",                  isHome: true,  isClosed: false },
+  { id: 124, date: "2026-10-05", opponent: "KIA",  time: "14:00", stadium: "잠실",                  isHome: true,  isClosed: false },
+  { id: 125, date: "2026-10-06", opponent: "NC",   time: "18:30", stadium: "잠실",                  isHome: true,  isClosed: false },
+  { id: 126, date: "2026-10-07", opponent: "두산", time: "18:30", stadium: "잠실",                  isHome: true,  isClosed: false },
 ];
 
 /** 날짜 문자열로 경기 찾기 */
