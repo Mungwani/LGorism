@@ -197,3 +197,20 @@
   font-size: 0.88rem;
   color: var(--gray-600);
 }
+
+.jungmo-modal.wide {
+  max-width: 380px;
+  align-items: stretch;
+  text-align: left;
+}
+
+.jungmo-modal.wide .modal-title {
+  text-align: center;
+}
+
+.transfer-edit-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

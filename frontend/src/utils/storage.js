@@ -678,6 +678,21 @@ export async function createTransfer({ gameDate, seatSection, seatRow, seatNumbe
   return toTransfer(data)
 }
 
+export async function updateTransfer(id, password, { seatSection, seatRow, seatNumber, quantity, price, note }) {
+  const { data, error } = await supabase.rpc('rpc_update_transfer', {
+    p_id:          id,
+    p_password:    password,
+    p_seat_section: seatSection,
+    p_seat_row:     seatRow || null,
+    p_seat_number:  seatNumber || null,
+    p_quantity:     Number(quantity) || 1,
+    p_price:        Number(price),
+    p_note:         note || null,
+  })
+  if (error) throw error
+  return data === true
+}
+
 export async function deleteTransfer(id, password) {
   const { data, error } = await supabase.rpc('rpc_delete_transfer', { p_id: id, p_password: password })
   if (error) throw error

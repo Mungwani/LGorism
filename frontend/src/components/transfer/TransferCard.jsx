@@ -5,6 +5,7 @@ import {
   addTransferReservation,
   deleteTransferReservation,
   toggleTransferSold,
+  updateTransfer,
   deleteTransfer,
   logAudit,
 } from "../../utils/storage";
@@ -28,6 +29,20 @@ export default function TransferCard({ transfer, onChanged, onToast }) {
   const [cancelTarget, setCancelTarget] = useState(null); // { reservation }
   const [cancelPw, setCancelPw] = useState("");
   const [cancelPwError, setCancelPwError] = useState("");
+
+  const [editModal, setEditModal] = useState(false);
+  const [editStep, setEditStep] = useState("pw"); // 'pw' | 'form'
+  const [editSeatSection, setEditSeatSection] = useState("");
+  const [editSeatRow, setEditSeatRow] = useState("");
+  const [editSeatNumber, setEditSeatNumber] = useState("");
+  const [editQuantity, setEditQuantity] = useState(1);
+  const [editPrice, setEditPrice] = useState("");
+  const [editNote, setEditNote] = useState("");
+  const [editPw, setEditPw] = useState("");
+  const [editPwError, setEditPwError] = useState("");
+  const [editVerifying, setEditVerifying] = useState(false);
+  const [editErrors, setEditErrors] = useState({});
+  const [editSubmitting, setEditSubmitting] = useState(false);
 
   const [ownerModal, setOwnerModal] = useState(null); // 'sold' | 'delete'
   const [ownerStep, setOwnerStep] = useState("pw"); // 'buyer' | 'pw' — 'sold'로 표시할 때만 'buyer' 단계가 붙음
@@ -88,6 +103,72 @@ export default function TransferCard({ transfer, onChanged, onToast }) {
     setCancelTarget(null); setCancelPw(""); setCancelPwError("");
     await loadReservations();
     onToast?.("예약이 취소됐어요.");
+  }
+
+  function openEditModal() {
+    setEditPw("");
+    setEditPwError("");
+    setEditStep("pw");
+    setEditModal(true);
+  }
+
+  async function handleVerifyEditPassword() {
+    if (!editPw.trim()) { setEditPwError("비밀번호를 입력해주세요."); return; }
+    setEditVerifying(true);
+    try {
+      // 실제 내용 변경 없이 현재 값 그대로 재저장 → 비밀번호 확인 겸용
+      const ok = await updateTransfer(transfer.id, editPw.trim(), {
+        seatSection: transfer.seatSection,
+        seatRow: transfer.seatRow,
+        seatNumber: transfer.seatNumber,
+        quantity: transfer.quantity,
+        price: transfer.price,
+        note: transfer.note,
+      });
+      if (!ok) { setEditPwError("비밀번호가 틀렸어요."); return; }
+      setEditSeatSection(transfer.seatSection);
+      setEditSeatRow(transfer.seatRow);
+      setEditSeatNumber(transfer.seatNumber);
+      setEditQuantity(transfer.quantity);
+      setEditPrice(transfer.price);
+      setEditNote(transfer.note);
+      setEditErrors({});
+      setEditStep("form");
+    } catch {
+      setEditPwError("확인 중 오류가 발생했어요.");
+    } finally {
+      setEditVerifying(false);
+    }
+  }
+
+  async function handleEditSubmit(e) {
+    e.preventDefault();
+    const nextErrors = {};
+    if (!editSeatSection.trim()) nextErrors.seatSection = "블록을 입력해주세요";
+    if (!editQuantity || Number(editQuantity) < 1) nextErrors.quantity = "매수를 확인해주세요";
+    if (!editPrice || Number(editPrice) < 1) nextErrors.price = "가격을 입력해주세요";
+    if (Object.keys(nextErrors).length > 0) { setEditErrors(nextErrors); return; }
+
+    setEditSubmitting(true);
+    try {
+      const ok = await updateTransfer(transfer.id, editPw, {
+        seatSection: editSeatSection.trim(),
+        seatRow: editSeatRow.trim(),
+        seatNumber: editSeatNumber.trim(),
+        quantity: editQuantity,
+        price: editPrice,
+        note: editNote.trim(),
+      });
+      if (!ok) { onToast?.("수정에 실패했어요. 다시 시도해주세요."); setEditModal(false); return; }
+      logAudit('update', 'transfer', transfer.gameDate, transfer.nickname, '양도글 수정');
+      setEditModal(false);
+      onChanged();
+      onToast?.("양도글이 수정됐어요!");
+    } catch {
+      onToast?.("수정에 실패했어요.");
+    } finally {
+      setEditSubmitting(false);
+    }
   }
 
   function openOwnerModal(kind) {
@@ -232,11 +313,117 @@ export default function TransferCard({ transfer, onChanged, onToast }) {
                 >{transfer.isSold ? "양도중으로 되돌리기" : "양도완료 처리"}</button>
                 <button
                   className="jungmo-delete-btn"
+                  onClick={openEditModal}
+                >양도글 수정</button>
+                <button
+                  className="jungmo-delete-btn"
                   onClick={() => openOwnerModal('delete')}
                 >양도글 삭제</button>
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {editModal && editStep === 'pw' && (
+        <div className="jungmo-modal-overlay" onClick={() => setEditModal(false)}>
+          <div className="jungmo-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-icon"><FaLock /></div>
+            <h4 className="modal-title">양도글 수정</h4>
+            <p className="modal-desc">
+              <strong>{transfer.nickname}</strong>님,<br />
+              작성 시 설정한 비밀번호를 입력해주세요.
+            </p>
+            <input
+              className="pw-input"
+              type="password"
+              placeholder="비밀번호 입력"
+              value={editPw}
+              onChange={(e) => { setEditPw(e.target.value); setEditPwError(""); }}
+              onKeyDown={(e) => e.key === "Enter" && handleVerifyEditPassword()}
+              autoFocus
+            />
+            {editPwError && <p className="pw-error">{editPwError}</p>}
+            <div className="modal-actions">
+              <button className="modal-btn cancel" onClick={() => setEditModal(false)}>취소</button>
+              <button className="modal-btn confirm blue" onClick={handleVerifyEditPassword} disabled={editVerifying}>
+                {editVerifying ? "확인 중..." : "확인"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editModal && editStep === 'form' && (
+        <div className="jungmo-modal-overlay" onClick={() => setEditModal(false)}>
+          <div className="jungmo-modal wide" onClick={(e) => e.stopPropagation()}>
+            <h4 className="modal-title">양도글 수정</h4>
+            <form className="transfer-edit-form" onSubmit={handleEditSubmit}>
+              <div className={`field ${editErrors.seatSection ? "error" : ""}`}>
+                <label>블록 *</label>
+                <input
+                  type="text"
+                  value={editSeatSection}
+                  onChange={(e) => { setEditSeatSection(e.target.value); setEditErrors((p) => ({ ...p, seatSection: "" })); }}
+                  maxLength={30}
+                  autoFocus
+                />
+                {editErrors.seatSection && <span className="error-msg">{editErrors.seatSection}</span>}
+              </div>
+
+              <div className="transfer-form-row">
+                <div className="field">
+                  <label>열 <span className="optional-tag">(선택)</span></label>
+                  <input type="text" value={editSeatRow} onChange={(e) => setEditSeatRow(e.target.value)} maxLength={10} />
+                </div>
+                <div className="field">
+                  <label>좌석번호 <span className="optional-tag">(선택)</span></label>
+                  <input type="text" value={editSeatNumber} onChange={(e) => setEditSeatNumber(e.target.value)} maxLength={10} />
+                </div>
+              </div>
+
+              <div className="transfer-form-row">
+                <div className={`field ${editErrors.quantity ? "error" : ""}`}>
+                  <label>매수 *</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={editQuantity}
+                    onChange={(e) => { setEditQuantity(e.target.value); setEditErrors((p) => ({ ...p, quantity: "" })); }}
+                  />
+                  {editErrors.quantity && <span className="error-msg">{editErrors.quantity}</span>}
+                </div>
+                <div className={`field ${editErrors.price ? "error" : ""}`}>
+                  <label>1매 가격 * (원)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={editPrice}
+                    onChange={(e) => { setEditPrice(e.target.value); setEditErrors((p) => ({ ...p, price: "" })); }}
+                  />
+                  {editErrors.price && <span className="error-msg">{editErrors.price}</span>}
+                </div>
+              </div>
+
+              <div className="field">
+                <label>설명 <span className="optional-tag">(선택)</span></label>
+                <textarea
+                  value={editNote}
+                  onChange={(e) => setEditNote(e.target.value)}
+                  rows={2}
+                  maxLength={200}
+                />
+              </div>
+
+              <div className="modal-actions">
+                <button type="button" className="modal-btn cancel" onClick={() => setEditModal(false)}>취소</button>
+                <button type="submit" className="modal-btn confirm blue" disabled={editSubmitting}>
+                  {editSubmitting ? "수정 중..." : "수정하기"}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
