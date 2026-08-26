@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { FaImage, FaTrash, FaShieldAlt, FaClipboardList, FaCreditCard, FaTicketAlt, FaBullhorn, FaTrophy, FaCircle, FaUndo, FaGripLines } from 'react-icons/fa'
 import { getAuditLogs, getAllApplications, updatePaymentStatus, logAudit, getDangwanOpenDates, getAllDangwanDates, setDangwanStatus, getAllNotices, createNotice, updateNotice, toggleNoticeActive, deleteNotice, getGameResults, setGameResult, deleteGameResult, getAllJungmoApplicationsWithInfo, updateJungmoPaymentStatus, getAllBanners, createBanner, updateBanner, toggleBannerActive, deleteBanner, updateBannerSortOrder, verifyAdminPassword } from '../../utils/storage'
 import { fileToWebpBase64 } from '../../utils/image'
@@ -72,7 +72,10 @@ export default function AdminPage({ onClose, onDangwanChange }) {
   const [editBannerDescription, setEditBannerDescription] = useState('')
   const [expandedBanners, setExpandedBanners] = useState(new Set())
   const [draggedBannerIndex, setDraggedBannerIndex] = useState(null)
+  const [dragOverBannerIndex, setDragOverBannerIndex] = useState(null)
   const bannerFileInputRef = useRef(null)
+  const bannerRowRefs = useRef([])
+  const bannerPositionsRef = useRef(new Map())
 
   // 단관 관리
   const [dangwanOpen, setDangwanOpen] = useState(new Set())
@@ -266,27 +269,76 @@ export default function AdminPage({ onClose, onDangwanChange }) {
     })
   }
 
-  function handleBannerDragStart(index) {
-    setDraggedBannerIndex(index)
-  }
-
-  function handleBannerDragEnd() {
-    setDraggedBannerIndex(null)
-  }
-
-  async function handleBannerDrop(dropIndex) {
-    const fromIndex = draggedBannerIndex
-    setDraggedBannerIndex(null)
-    if (fromIndex === null || fromIndex === dropIndex) return
+  async function reorderBanner(fromIndex, toIndex) {
+    if (fromIndex === null || toIndex === null || fromIndex === toIndex || toIndex < 0 || toIndex >= banners.length) return
 
     const reordered = [...banners]
     const [moved] = reordered.splice(fromIndex, 1)
-    reordered.splice(dropIndex, 0, moved)
+    reordered.splice(toIndex, 0, moved)
     setBanners(reordered)
 
     const changed = reordered.filter((b, i) => b.sortOrder !== i)
     await Promise.all(changed.map(b => updateBannerSortOrder(b.id, reordered.indexOf(b), pw)))
-    await loadBanners()
+  }
+
+  useLayoutEffect(() => {
+    const prevPositions = bannerPositionsRef.current
+    const nextPositions = new Map()
+
+    banners.forEach((b, i) => {
+      const el = bannerRowRefs.current[i]
+      if (el) nextPositions.set(b.id, el.getBoundingClientRect().top)
+    })
+
+    banners.forEach((b, i) => {
+      const el = bannerRowRefs.current[i]
+      const prevTop = prevPositions.get(b.id)
+      const nextTop = nextPositions.get(b.id)
+      if (!el || prevTop == null || nextTop == null || prevTop === nextTop) return
+
+      const delta = prevTop - nextTop
+      el.style.transition = 'none'
+      el.style.transform = `translateY(${delta}px)`
+      requestAnimationFrame(() => {
+        el.style.transition = 'transform 220ms ease'
+        el.style.transform = ''
+      })
+    })
+
+    bannerPositionsRef.current = nextPositions
+  }, [banners])
+
+  function handleBannerHandlePointerDown(e, index) {
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setDraggedBannerIndex(index)
+    setDragOverBannerIndex(index)
+  }
+
+  function handleBannerHandlePointerMove(e) {
+    if (draggedBannerIndex === null) return
+    const y = e.clientY
+    const rows = bannerRowRefs.current
+    let overIndex = dragOverBannerIndex
+    for (let i = 0; i < rows.length; i++) {
+      const el = rows[i]
+      if (!el) continue
+      const rect = el.getBoundingClientRect()
+      if (y >= rect.top && y <= rect.bottom) {
+        overIndex = i
+        break
+      }
+    }
+    if (overIndex !== dragOverBannerIndex) setDragOverBannerIndex(overIndex)
+  }
+
+  async function handleBannerHandlePointerUp() {
+    if (draggedBannerIndex === null) return
+    const fromIndex = draggedBannerIndex
+    const toIndex = dragOverBannerIndex
+    setDraggedBannerIndex(null)
+    setDragOverBannerIndex(null)
+    await reorderBanner(fromIndex, toIndex)
   }
 
   async function confirmDeleteBanner() {
@@ -910,12 +962,8 @@ export default function AdminPage({ onClose, onDangwanChange }) {
                   return (
                     <div
                       key={b.id}
-                      className={`banner-row ${draggedBannerIndex === i ? 'dragging' : ''}`}
-                      draggable
-                      onDragStart={() => handleBannerDragStart(i)}
-                      onDragOver={e => e.preventDefault()}
-                      onDrop={() => handleBannerDrop(i)}
-                      onDragEnd={handleBannerDragEnd}
+                      ref={el => bannerRowRefs.current[i] = el}
+                      className={`banner-row ${draggedBannerIndex === i ? 'dragging' : ''} ${dragOverBannerIndex === i && draggedBannerIndex !== null && draggedBannerIndex !== i ? 'drag-over' : ''}`}
                     >
                       <span className="banner-row-number">{i + 1}</span>
                       <div className={`notice-admin-item banner-item ${b.isActive ? 'active' : 'inactive'}`}>
@@ -926,7 +974,14 @@ export default function AdminPage({ onClose, onDangwanChange }) {
                             <span className="pay-date-chevron">{isOpen ? '▼' : '▶'}</span>
                             <span className="banner-row-title">{b.title || '(제목 없음)'}</span>
                           </button>
-                          <span className="banner-drag-handle" title="드래그해서 순서 변경">
+                          <span
+                            className="banner-drag-handle"
+                            title="드래그해서 순서 변경"
+                            onPointerDown={e => handleBannerHandlePointerDown(e, i)}
+                            onPointerMove={handleBannerHandlePointerMove}
+                            onPointerUp={handleBannerHandlePointerUp}
+                            onPointerCancel={handleBannerHandlePointerUp}
+                          >
                             <FaGripLines />
                           </span>
                         </div>

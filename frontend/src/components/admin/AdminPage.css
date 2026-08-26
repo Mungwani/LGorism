@@ -1146,6 +1146,10 @@
   opacity: 0.4;
 }
 
+.banner-row.drag-over {
+  box-shadow: 0 -2px 0 var(--red);
+}
+
 .banner-row-number {
   flex-shrink: 0;
   width: 22px;
@@ -1204,6 +1208,7 @@
   height: 28px;
   color: var(--gray-400);
   cursor: grab;
+  touch-action: none;
 }
 
 .banner-row-body {
