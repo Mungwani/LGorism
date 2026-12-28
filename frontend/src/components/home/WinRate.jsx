@@ -13,7 +13,10 @@ export default function WinRate({ dangwanDates, loading }) {
   const openDates = [...dangwanDates].filter(d => d < today)
   const resultMap = Object.fromEntries(results.map(r => [r.game_date, r.result]))
 
-  const datesWithResult = openDates.filter(d => resultMap[d])
+  // 결과가 있는 가장 최근 시즌(연도)만 집계
+  const allWithResult = openDates.filter(d => resultMap[d])
+  const season = allWithResult.map(d => d.slice(0, 4)).sort().at(-1)
+  const datesWithResult = allWithResult.filter(d => d.startsWith(season))
   const wins   = datesWithResult.filter(d => resultMap[d] === '승').length
   const losses = datesWithResult.filter(d => resultMap[d] === '패').length
   const draws  = datesWithResult.filter(d => resultMap[d] === '무').length
@@ -26,7 +29,7 @@ export default function WinRate({ dangwanDates, loading }) {
   return (
     <div className="winrate-card">
       <div className="winrate-header">
-        <span className="winrate-title">⚾ 단체관람 승률</span>
+        <span className="winrate-title">⚾ {season} 시즌 단체관람 승률</span>
       </div>
 
       <div className="winrate-stats">
