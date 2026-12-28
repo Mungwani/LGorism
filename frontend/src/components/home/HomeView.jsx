@@ -4,9 +4,8 @@ import NoticeBanner from "./NoticeBanner";
 import WinRate from "./WinRate";
 import GameCard from "../common/GameCard";
 import { games, getGameByDate } from "../../data/games";
+import { getKstDate } from "../../utils/date";
 import "./HomeView.css";
-
-const today = new Date().toISOString().slice(0, 10);
 
 const ACTIONS = [
   { view: "dangwan", icon: FaClipboardList, label: "단관신청", color: "purple" },
@@ -20,6 +19,7 @@ function formatShortDate(dateStr) {
 }
 
 export default function HomeView({ allDangwanDates, dangwanDatesLoading, onNavigate, onGoToJikgwan }) {
+  const today = getKstDate();
   const todayGame = getGameByDate(today);
   const nextGame = !todayGame
     ? games.find((g) => g.date > today && !g.isClosed)

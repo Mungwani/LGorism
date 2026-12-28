@@ -39,6 +39,7 @@ import {
   getAllDangwanDates,
 } from "./utils/storage";
 import { GA } from "./utils/analytics";
+import { getKstDate } from "./utils/date";
 import "./App.css";
 
 export default function App() {
@@ -130,7 +131,7 @@ export default function App() {
 
   // 홈 화면 "오늘 직관 가요!" 버튼 — 오늘 날짜의 직관 탭으로 바로 이동
   function handleGoToTodayJikgwan() {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = getKstDate();
     GA.mainViewSwitch("calendar");
     GA.pageView("calendar");
     GA.dateSelect(todayStr);

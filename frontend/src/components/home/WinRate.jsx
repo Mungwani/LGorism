@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getGameResults } from '../../utils/storage'
+import { getKstDate } from '../../utils/date'
 import './WinRate.css'
 
 export default function WinRate({ dangwanDates, loading }) {
@@ -9,7 +10,7 @@ export default function WinRate({ dangwanDates, loading }) {
     getGameResults().then(setResults).catch(() => {})
   }, [])
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = getKstDate()
   const openDates = [...dangwanDates].filter(d => d < today)
   const resultMap = Object.fromEntries(results.map(r => [r.game_date, r.result]))
 
