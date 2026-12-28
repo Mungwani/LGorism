@@ -2,16 +2,17 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { FaBinoculars } from "react-icons/fa";
 import { getTransfers, createTransfer, logAudit } from "../../utils/storage";
 import { isTransferExpired } from "../../utils/transfer";
+import { getKstDate } from "../../utils/date";
 import { games } from "../../data/games";
 import { GA } from "../../utils/analytics";
 import TransferCard from "./TransferCard";
 import "./TransferBoard.css";
 
-const today = new Date().toISOString().slice(0, 10);
-const upcomingGames = games.filter((g) => !g.isClosed && g.date >= today);
 const PAGE_SIZE = 5;
 
 export default function TransferBoard({ onToast }) {
+  const today = getKstDate();
+  const upcomingGames = games.filter((g) => !g.isClosed && g.date >= today);
   const [transfers, setTransfers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("open"); // 'open' | 'sold'

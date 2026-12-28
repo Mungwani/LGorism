@@ -12,6 +12,7 @@
  */
 
 import { supabase } from './supabase'
+import { getKstDate } from './date'
 
 // password 컬럼은 select 권한에서 빠져있어서, 반드시 아래 컬럼 목록으로만 select 해야 함 ('*' 사용 불가)
 const APPLICATION_COLS = 'id, game_date, name, count, request, created_at, updated_at, is_paid'
@@ -422,7 +423,7 @@ export async function getAllApplications() {
 }
 
 export async function getAllJungmo() {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = getKstDate()
   const { data, error } = await supabase
     .from('jungmo')
     .select(JUNGMO_COLS)
@@ -434,7 +435,7 @@ export async function getAllJungmo() {
 
 /** 이미 지난 정모 (최신순) */
 export async function getPastJungmo() {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = getKstDate()
   const { data, error } = await supabase
     .from('jungmo')
     .select(JUNGMO_COLS)
